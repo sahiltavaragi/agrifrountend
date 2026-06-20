@@ -36,7 +36,7 @@ export default function ProductsPage() {
     const cat = searchParams.get('category') || 'All'
     if (q !== search) setSearch(q)
     if (cat !== category) setCategory(cat)
-  }, [searchParams, search, category])
+  }, [searchParams])
 
   const { data: products, isLoading } = useQuery({
     queryKey: ['products', search, category, sortBy, priceRange],

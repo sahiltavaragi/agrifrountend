@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import Layout from '../components/Layout'
-import { Package, Clock, CheckCircle, Truck, XCircle } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Package, Clock, CheckCircle, Truck, XCircle, ChevronRight } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 
 const STATUS_CONFIG = {
   pending:    { icon: Clock,        color: 'text-yellow-400', bg: 'bg-yellow-900/30', label: 'Pending' },
@@ -16,16 +16,22 @@ const STATUS_CONFIG = {
 
 export default function OrdersPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
 
-  const { data: orders, isLoading } = useQuery({
+  const { data: orders, isLoading, error: queryError } = useQuery({
     queryKey: ['orders', user?.id],
     queryFn: async () => {
+      console.log('[DEBUG] Fetching orders for user:', user?.id)
       const { data, error } = await supabase
         .from('orders')
         .select('*, order_items(*, products(title, image_url))')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
-      if (error) throw error
+      if (error) {
+        console.error('[DEBUG] Fetch orders error:', error)
+        throw error
+      }
+      console.log('[DEBUG] Fetched orders:', data)
       return data
     },
     enabled: !!user,
@@ -64,17 +70,24 @@ export default function OrdersPage() {
               const cfg = STATUS_CONFIG[statusKey] || STATUS_CONFIG.pending
               const StatusIcon = cfg.icon
               return (
-                <div key={order.id} className="card p-6">
+                <div 
+                  key={order.id} 
+                  className="card p-6 hover:border-primary-500/50 cursor-pointer transition-all group"
+                  onClick={() => navigate(`/orders/${order.id}`)}
+                >
                   {/* Header */}
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <p className="text-xs text-gray-500 mb-1">Order ID: #{order.id.slice(0,8).toUpperCase()}</p>
                       <p className="text-xs text-gray-500">{formatDate(order.created_at)}</p>
                     </div>
-                    <span className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold ${cfg.bg} ${cfg.color}`}>
-                      <StatusIcon size={12} />
-                      {cfg.label}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold ${cfg.bg} ${cfg.color}`}>
+                        <StatusIcon size={12} />
+                        {cfg.label}
+                      </span>
+                      <ChevronRight size={16} className="text-gray-600 group-hover:text-primary-400 transition-colors" />
+                    </div>
                   </div>
 
                   {/* Items */}
@@ -88,7 +101,7 @@ export default function OrdersPage() {
                           }
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-white text-sm font-medium line-clamp-1">{item.products?.title}</p>
+                          <p className="text-white text-sm font-medium line-clamp-1">{item.products?.title || 'Deleted Product'}</p>
                           <p className="text-gray-500 text-xs">Qty: {item.quantity} × ₹{item.price_at_time?.toLocaleString('en-IN')}</p>
                         </div>
                         <p className="text-primary-400 text-sm font-semibold">₹{(item.quantity * item.price_at_time).toLocaleString('en-IN')}</p>

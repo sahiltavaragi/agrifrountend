@@ -40,17 +40,30 @@ export default function SellerDashboard() {
     enabled: !!user,
   })
 
-  const { data: orders } = useQuery({
+  const { data: orders, error: ordersError } = useQuery({
     queryKey: ['seller-orders', user?.id],
     queryFn: async () => {
+      console.log('[DEBUG] Fetching seller orders for:', user.id)
       const { data, error } = await supabase
         .from('order_items')
-        .select('*, orders(status, created_at, total_amount, delivery_address), products(title)')
+        .select('*, orders(status, created_at, total_amount, delivery_address, status_updates), products(title)')
         .eq('seller_id', user.id)
-        .order('orders(created_at)', { ascending: false })
-        .limit(30)
-      if (error) throw error
-      return data
+        .limit(50)
+      
+      if (error) {
+        console.error('[DEBUG] Seller orders fetch error:', error)
+        throw error
+      }
+      
+      // Sort manually in JS since order_items might not have created_at
+      const sortedData = data.sort((a, b) => {
+        const dateA = new Date(a.orders?.created_at || 0)
+        const dateB = new Date(b.orders?.created_at || 0)
+        return dateB - dateA
+      })
+
+      console.log('[DEBUG] Seller orders fetched and sorted:', sortedData)
+      return sortedData
     },
     enabled: !!user,
   })
@@ -68,14 +81,44 @@ export default function SellerDashboard() {
   const totalEarnings = orders?.reduce((sum, o) => sum + (o.price_at_time * o.quantity), 0) || 0
 
   const updateOrderStatusMutation = useMutation({
-    mutationFn: async ({ orderId, status }) => {
-      const { data, error } = await supabase
+    mutationFn: async ({ orderId, status, deliveryDate }) => {
+      // Get current order - use a safer select to avoid 400 if status_updates is missing
+      const { data: currentOrder, error: fetchError } = await supabase
         .from('orders')
-        .update({ status })
+        .select('*')
         .eq('id', orderId)
-        .select()
-      if (error) throw error
-      if (!data || data.length === 0) throw new Error('Not authorized to update this order')
+        .single()
+
+      if (fetchError) {
+        console.warn('[DEBUG] Could not fetch current order for update:', fetchError)
+      }
+
+      const status_updates = {
+        ...(currentOrder?.status_updates || {}),
+        [status]: new Date().toISOString()
+      }
+
+      if (deliveryDate) {
+        status_updates.estimated_delivery_date = deliveryDate
+      }
+
+      // Try updating. If status_updates column is missing, this will fail.
+      // We'll fall back to just updating status if it fails.
+      try {
+        const { error: updateError } = await supabase
+          .from('orders')
+          .update({ status, status_updates })
+          .eq('id', orderId)
+        
+        if (updateError) throw updateError
+      } catch (err) {
+        console.warn('[DEBUG] Failed to update status_updates, falling back to status only:', err)
+        const { error: fallbackError } = await supabase
+          .from('orders')
+          .update({ status })
+          .eq('id', orderId)
+        if (fallbackError) throw fallbackError
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['seller-orders', user?.id] })
@@ -380,7 +423,7 @@ export default function SellerDashboard() {
                       </span>
                     </div>
                     
-                    <h3 className="text-2xl font-display font-bold text-white mb-2">{o.products?.title}</h3>
+                    <h3 className="text-2xl font-display font-bold text-white mb-2">{o.products?.title || 'Deleted Product'}</h3>
                     <div className="flex items-center gap-6 mb-6">
                       <div>
                         <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest block mb-1">Quantity</span>
@@ -416,36 +459,57 @@ export default function SellerDashboard() {
                     )}
                   </div>
 
-                  <div className="md:w-64 w-full flex flex-col gap-3">
-                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1 px-1">Order Status</span>
-                    {['delivered', 'cancelled'].includes(o.orders?.status) ? (
-                      <div className={cn(
-                        "w-full py-4 px-6 rounded-2xl border flex items-center justify-center gap-3 font-bold",
-                        o.orders?.status === 'delivered' ? "bg-primary-500/10 border-primary-500/20 text-primary-400" : "bg-red-500/10 border-red-500/20 text-red-400"
-                      )}>
-                        {o.orders?.status === 'delivered' ? <CheckCircle size={18} /> : <XCircle size={18} />}
-                        {o.orders?.status.toUpperCase()}
-                      </div>
-                    ) : (
-                      <div className="relative group/select">
-                        <select 
-                          value={(o.orders?.status || 'pending').toLowerCase()}
-                          onChange={(e) => updateOrderStatusMutation.mutate({ orderId: o.order_id, status: e.target.value })}
-                          className="w-full appearance-none bg-dark-700 border border-white/10 rounded-2xl px-6 py-4 text-sm text-white font-bold focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition-all cursor-pointer"
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="processing">Processing</option>
-                          <option value="shipped">Shipped</option>
-                          <option value="delivered">Delivered</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                        <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                          <MoreVertical size={18} />
+                  <div className="md:w-64 w-full flex flex-col gap-4">
+                    <div>
+                      <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1 px-1 block">Order Status</span>
+                      {['delivered', 'cancelled'].includes(o.orders?.status) ? (
+                        <div className={cn(
+                          "w-full py-4 px-6 rounded-2xl border flex items-center justify-center gap-3 font-bold",
+                          o.orders?.status === 'delivered' ? "bg-primary-500/10 border-primary-500/20 text-primary-400" : "bg-red-500/10 border-red-500/20 text-red-400"
+                        )}>
+                          {o.orders?.status === 'delivered' ? <CheckCircle size={18} /> : <XCircle size={18} />}
+                          {o.orders?.status.toUpperCase()}
                         </div>
-                      </div>
-                    )}
-                    <p className="text-[10px] text-center text-gray-600 mt-2">Updating status notifies the buyer instantly.</p>
+                      ) : (
+                        <div className="relative group/select">
+                          <select 
+                            value={(o.orders?.status || 'pending').toLowerCase()}
+                            onChange={(e) => updateOrderStatusMutation.mutate({ orderId: o.order_id, status: e.target.value })}
+                            className="w-full appearance-none bg-dark-700 border border-white/10 rounded-2xl px-6 py-4 text-sm text-white font-bold focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 transition-all cursor-pointer"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="processing">Processing</option>
+                            <option value="shipped">Shipped</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                          <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                            <MoreVertical size={18} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1 px-1 block">Est. Delivery Date</span>
+                      <input 
+                        type="date"
+                        defaultValue={o.orders?.status_updates?.estimated_delivery_date ? new Date(o.orders.status_updates.estimated_delivery_date).toISOString().split('T')[0] : ''}
+                        onBlur={(e) => {
+                          if (e.target.value) {
+                            updateOrderStatusMutation.mutate({ 
+                              orderId: o.order_id, 
+                              status: o.orders?.status || 'pending', 
+                              deliveryDate: e.target.value 
+                            })
+                          }
+                        }}
+                        className="w-full bg-dark-700 border border-white/10 rounded-2xl px-6 py-4 text-sm text-white font-bold focus:outline-none focus:border-primary-500 transition-all cursor-pointer"
+                      />
+                    </div>
+                    
+                    <p className="text-[10px] text-center text-gray-600 mt-1">Updates are visible to the buyer instantly.</p>
                   </div>
                 </div>
               ))}

@@ -207,7 +207,7 @@ export default function ProfilePage() {
                   <span className={statusColors[order.status] || 'badge'}>{order.status}</span>
                 </div>
                 <div className="text-sm text-gray-400">
-                  {order.order_items?.map(i => i.products?.title).join(', ')}
+                  {order.order_items?.map(i => i.products?.title || 'Deleted Product').join(', ')}
                 </div>
                 <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
                   <span className="text-primary-400 font-bold">₹{order.total_amount?.toLocaleString('en-IN')}</span>

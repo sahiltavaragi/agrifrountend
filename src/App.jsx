@@ -17,6 +17,7 @@ import SellerDashboard from './pages/SellerDashboard'
 import AdminPanel from './pages/AdminPanel'
 import CommunityPage from './pages/Community'
 import OrdersPage from './pages/Orders'
+import OrderDetailsPage from './pages/OrderDetails'
 
 function NotFound() {
   return (
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
+          <Route path="/orders/:id" element={<ProtectedRoute><OrderDetailsPage /></ProtectedRoute>} />
 
           {/* Seller only */}
           <Route path="/seller/dashboard" element={<ProtectedRoute requiredRole="seller"><SellerDashboard /></ProtectedRoute>} />

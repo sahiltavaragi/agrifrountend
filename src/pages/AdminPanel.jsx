@@ -458,7 +458,7 @@ export default function AdminPanel() {
                     <div className="flex flex-wrap gap-2 pt-4 border-t border-white/5">
                       {o.order_items?.map((item, i) => (
                         <span key={i} className="px-3 py-1.5 bg-white/5 border border-white/5 rounded-xl text-xs text-gray-400">
-                          {item.products?.title} <span className="text-gray-600 ml-1">×{item.quantity}</span>
+                          {item.products?.title || 'Deleted Product'} <span className="text-gray-600 ml-1">×{item.quantity}</span>
                         </span>
                       ))}
                     </div>
