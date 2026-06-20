@@ -142,6 +142,7 @@ export default function CheckoutPage() {
       const orderItems = items.map(item => ({
         order_id: ord.id,
         product_id: item.id,
+        seller_id: item.seller_id,
         quantity: item.quantity,
         price_at_time: item.price,
       }))
