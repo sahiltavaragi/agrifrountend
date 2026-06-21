@@ -15,7 +15,7 @@ import { Banknote, History } from 'lucide-react'
 
 const WITHDRAW_EMPTY = { amount: '', bankName: '', accountNumber: '', ifscCode: '', accountHolder: '' }
 
-const CATEGORIES = ['Poultry Farming', 'Sheep/Goat Farming', 'Fish Farming', 'Organic Fertilizers', 'Indoor Farming', 'Outdoor Equipment']
+const CATEGORIES = ['Poultry Farming', 'Sheep/Goat Farming', 'Fish Farming', 'Organic Fertilizers']
 
 const EMPTY_FORM = { title: '', description: '', price: '', quantity: '', category: CATEGORIES[0], image_url: '' }
 

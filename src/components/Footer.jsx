@@ -7,7 +7,6 @@ const footerLinks = {
     { label: 'Organic Fertilizers', to: '/products?category=Organic+Fertilizers' },
     { label: 'Poultry Farming', to: '/products?category=Poultry+Farming' },
     { label: 'Fish Farming', to: '/products?category=Fish+Farming' },
-    { label: 'Indoor Farming', to: '/products?category=Indoor+Farming' },
   ],
   Community: [
     { label: 'Feed', to: '/community' },

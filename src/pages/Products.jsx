@@ -12,8 +12,6 @@ const CATEGORIES = [
   'Sheep/Goat Farming',
   'Fish Farming',
   'Organic Fertilizers',
-  'Indoor Farming',
-  'Outdoor Equipment',
 ]
 
 const SORT_OPTIONS = [

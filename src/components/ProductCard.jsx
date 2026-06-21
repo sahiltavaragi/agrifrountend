@@ -9,8 +9,6 @@ const CATEGORY_STYLES = {
   'Sheep/Goat Farming': 'bg-orange-500/10 text-orange-500 border-orange-500/20',
   'Fish Farming': 'bg-blue-500/10 text-blue-500 border-blue-500/20',
   'Organic Fertilizers': 'bg-primary-500/10 text-primary-500 border-primary-500/20',
-  'Indoor Farming': 'bg-purple-500/10 text-purple-500 border-purple-500/20',
-  'Outdoor Equipment': 'bg-earth-500/10 text-earth-500 border-earth-500/20',
 }
 
 export default function ProductCard({ product }) {

@@ -13,8 +13,6 @@ const CATEGORIES = [
   { name: 'Sheep/Goat Farming', emoji: '🐑', color: 'from-orange-500/10 to-orange-500/5', border: 'border-orange-500/20', iconColor: 'text-orange-500' },
   { name: 'Fish Farming', emoji: '🐟', color: 'from-blue-500/10 to-blue-500/5', border: 'border-blue-500/20', iconColor: 'text-blue-500' },
   { name: 'Organic Fertilizers', emoji: '🌿', color: 'from-primary-500/10 to-primary-500/5', border: 'border-primary-500/20', iconColor: 'text-primary-500' },
-  { name: 'Indoor Farming', emoji: '🏠', color: 'from-purple-500/10 to-purple-500/5', border: 'border-purple-500/20', iconColor: 'text-purple-500' },
-  { name: 'Outdoor Equipment', emoji: '🚜', color: 'from-earth-500/10 to-earth-500/5', border: 'border-earth-500/20', iconColor: 'text-earth-500' },
 ]
 
 const STATS = [
@@ -206,7 +204,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {CATEGORIES.map(({ name, emoji, color, border }, idx) => (
               <motion.div
                 key={name}
